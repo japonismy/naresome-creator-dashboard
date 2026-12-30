@@ -9,6 +9,7 @@ import '../app/creator.css';
 import '../app/list.css';
 import '../app/workspace.css';
 import '../app/branding.css';
+import '../app/front.css';
 
 const home=new URL('.',document.baseURI);
 window.__NARESOME_STATIC__={manifestUrl:new URL('data/manifest.json',home).href,homeUrl:home.href};

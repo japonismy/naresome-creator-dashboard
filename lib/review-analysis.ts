@@ -18,6 +18,18 @@ export function frontDrop(points:Video['retention']['points'],duration:number,li
   const candidates=points.slice(1).map((p,j)=>({index:j+1,start:j?points[j-1].ratio*duration:0,end:p.ratio*duration,before:points[j].value,after:p.value,drop:(points[j].value-p.value)*100})).filter(p=>p.end<=limit&&p.drop>.1);
   return candidates.sort((a,b)=>b.drop-a.drop)[0]??null;
 }
+/* Largest lasting step down after the shared opening fall. Two samples on each side must agree,
+   so the way back down from a rewatched peak is not reported as people leaving. */
+export function lastingDrop(points:Video['retention']['points'],duration:number,from:number,limit:number):Moment|null{
+  let best:Moment|null=null;
+  for(let i=2;i<points.length-1;i++){
+    const start=points[i-1].ratio*duration,end=points[i].ratio*duration;
+    if(start<from||end>limit)continue;
+    const before=Math.min(points[i-1].value,points[i-2].value),after=Math.max(points[i].value,points[i+1].value),drop=(before-after)*100;
+    if(!best||drop>best.drop)best={index:i,start,end,before,after,drop};
+  }
+  return best;
+}
 export function openingTrend(video:Video){
   const points=video.retention.points;
   const empty={text:'傾向を読むための測定区間が足りません。',early:null as null|{start:number;end:number;fall:number;count:number},later:null as null|{start:number;end:number;fall:number;count:number}};

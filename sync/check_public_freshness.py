@@ -17,7 +17,7 @@ def check(expected_run=None,now=None,fetch=None):
         if now-generated>timedelta(hours=1):raise ValueError('Newly published collection is over one hour old')
     else:
         jst=now.astimezone(timezone(timedelta(hours=9)))
-        deadlines=[jst.replace(hour=h,minute=10,second=0,microsecond=0)+timedelta(days=d) for d in [-1,0] for h in [2,14]]
+        deadlines=[jst.replace(hour=h,minute=10,second=0,microsecond=0)+timedelta(days=d) for d in [-1,0] for h in [2,14,22]]
         due=max(t for t in deadlines if t+timedelta(hours=1)<=jst)
         if generated<due:raise ValueError('Scheduled collection/publication is overdue')
     ref=m['catalog'];path=ref['path']

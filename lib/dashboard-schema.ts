@@ -5,6 +5,9 @@ const status = z.enum(['ok', 'pending', 'missing', 'disabled', 'forbidden', 'err
 const group = z.object({status, fetchedAt: dateTime.nullable(), availableThrough: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable()}).strict();
 const reviewWindow=z.object({status,fetchedAt:dateTime,availableThrough:z.string(),startDate:z.string(),endDate:z.string(),complete:z.boolean(),views:nullableCount,engagedViews:nullableCount,averageViewDuration:z.number().nonnegative().nullable(),averageViewPercentage:z.number().nonnegative().nullable(),likes:nullableCount,comments:nullableCount,watchedMinutes:z.number().nonnegative().nullable(),reach:z.object({impressions:nullableCount,ctr:z.number().min(0).max(100).nullable(),startDate:z.string(),endDate:z.string(),source:z.literal('reporting-cache')}).strict().nullable().optional()}).strict();
 const safeScript = z.string().url().refine((s) => {const u=new URL(s);return u.protocol==='https:'&&['docs.google.com','drive.google.com'].includes(u.hostname);}).nullable();
+const quartile=z.tuple([z.number().nonnegative(),z.number().nonnegative(),z.number().nonnegative()]);
+export const frontSchema=z.object({values:z.object({m1:z.number().nonnegative(),m2:z.number().nonnegative(),m5:z.number().nonnegative(),half:z.number().nonnegative()}).strict(),peers:z.number().int().min(0).max(50),usual:z.object({m1:quartile,m2:quartile,m5:quartile,half:quartile}).strict().nullable(),band:z.array(quartile).max(200).nullable().optional()}).strict();
+export type Front=z.infer<typeof frontSchema>;
 export const videoSchema = z.object({
   videoId:z.string().regex(/^[\w-]{11}$/), productionNo:z.number().int().positive(),
   title:z.string().max(500),writer:z.string().max(150),editor:z.string().max(150),scriptUrl:safeScript,
@@ -14,6 +17,7 @@ export const videoSchema = z.object({
   metadataFetchedAt:dateTime,engaged:group,average:group,
   reviewMetrics:z.object({processedThrough:z.string(),lifetime:reviewWindow.nullable(),days7:reviewWindow.nullable(),days28:reviewWindow.nullable()}).strict().optional(),
   retention:group.extend({points:z.array(z.object({ratio:z.number().positive().max(1),value:z.number().nonnegative()}).strict()).max(100)}).strict(),
+  front:frontSchema.optional(),
   comments:group.extend({items:z.array(z.object({id:z.string().max(200),text:z.string().max(30000),likes:z.number().int().nonnegative(),publishedAt:dateTime}).strict()).max(100)}).strict(),
 }).strict().superRefine((v,ctx)=>{
   if(v.retention.status==='ok'&&v.retention.points.length!==100)ctx.addIssue({code:'custom',message:'Retention must have 100 points'});
